@@ -93,6 +93,21 @@
         fora.forEach((b, i) => { const p = vaga(); soltar(b, p[0], 6 + i * 1.6, p[1]); }); // as que caíram na rampa voltam
       }
     }
+    // foto da pilha: serve para os dois jogadores do duelo começarem iguais
+    const foto = () => bodies.map(b => b.vivo ? [...b.c, ...b.q].map(v => Math.round(v * 1000) / 1000) : 0);
+    function posar(b, f, P) { // põe a pelúcia rígida na posição f = [x, y, z, qx, qy, qz, qw]
+      const l = Math.hypot(f[3], f[4], f[5], f[6]) || 1;
+      b.vivo = true; b.c = [f[0], f[1], f[2]]; b.q = [f[3] / l, f[4] / l, f[5] / l, f[6] / l];
+      const M = mat(b.q);
+      b.rest.forEach((r, i) => { for (let d = 0; d < 3; d++) P[(b.a + i) * 3 + d] = b.c[d] + M[d * 3] * r[0] + M[d * 3 + 1] * r[1] + M[d * 3 + 2] * r[2]; });
+    }
+    function carregar(fs) {
+      bodies.forEach((b, i) => { b.lento = 0; if (Array.isArray(fs[i])) posar(b, fs[i].map(Number), X); else b.vivo = false; });
+      O.set(X); V.fill(0);
+      Object.assign(T, { x: HOME.x, z: HOME.z, vx: 0, vz: 0, L: L0, vl: 0 }); alvoL = L0;
+      [HOME.x, BOX.top - L0, HOME.z].forEach((v, d) => { H[d] = Ho[d] = v; Hv[d] = 0; }); U = [0, 1, 0];
+      F.forEach(f => { f.a = f.o = f.v = 0; }); J0.ganhos = []; J0.resta = 0; J0.fase = 'parada'; dedos();
+    }
     function mat(q) {
       const [x, y, z, w] = q;
       return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
@@ -339,7 +354,7 @@
     const calmo = () => J0.fase === 'parada' && Math.hypot(T.vx, T.vz) < .01 && bodies.every(b => !b.vivo || b.lento > 60);
 
     dedos();
-    return { cfg, bodies, X, T, H, F, up: () => U, jogo: J0, tick, ficha, botao, encher, repor, calmo, mat,
+    return { cfg, bodies, X, T, H, F, up: () => U, jogo: J0, tick, ficha, botao, encher, repor, calmo, mat, foto, carregar, posar,
       vivos: () => bodies.filter(b => b.vivo).length };
   }
 

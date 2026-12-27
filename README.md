@@ -30,6 +30,9 @@ Os valores ficam em `NIVEIS`, em `jogo.js`.
 - `fisica.js`: pelúcias, garra, cabo e ciclo da jogada
 - `bichos.js`: desenho e formato de colisão de cada pelúcia
 - `jogo.js`: cena 3D, controles, som e placar
+- `online.js`: perfil, ranking e duelo ao vivo
+- `config.js`: endereço e chave pública do Supabase
+- `supabase/schema.sql`: tabelas e funções do banco
 
 Não há etapa de build. O Three.js 0.160.0 vem do jsDelivr e as fontes, do Google Fonts.
 
@@ -41,4 +44,14 @@ python3 -m http.server 8000
 
 Depois abra http://localhost:8000.
 
-Fichas, prêmios e ajustes ficam guardados apenas no navegador de quem joga.
+## Online
+
+O botão **Online** abre três coisas:
+
+- **Duelo:** crie uma sala e mande o link. Os dois recebem a mesma pilha e têm 2 minutos; vence quem pegar mais.
+- **Perfil:** entrada por link no e-mail, sem senha. Os outros veem só o apelido.
+- **Ranking:** total de pelúcias pegas por quem tem perfil, contando do cadastro em diante.
+
+A física roda no navegador de cada um, então o servidor barra só abusos grosseiros: não use o ranking para valer prêmios.
+
+Fichas, coleção e ajustes ficam guardados apenas no navegador de quem joga.

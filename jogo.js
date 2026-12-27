@@ -143,23 +143,25 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   function avulsa(s) { const g = new THREE.Group(); GEO[s].forEach((G, i) => { const h = new THREE.Group(); h.position.set(...E[s].partes[i].p); h.add(new THREE.Mesh(G.base, MP), new THREE.Mesh(G.pelo, MP)); if (G.liso) h.add(new THREE.Mesh(G.liso, ML)); g.add(h); }); return g; }
 
   // --- mundo
+  let duelo = null; // { nivel, acaba, pontos } durante o duelo online
   let aoFim = () => {}, aoMudar = () => {};
   const W = Fisica.criar(E, Bichos.lista, { evento: (t, v) => { if (t === 'fase') aoMudar(v); if (t === 'fim') aoFim(v); if (t === 'premio') som.baque(); } });
-  const aplica = () => { const { nome, ...f } = NIVEIS[SV.nivel]; Object.assign(W.cfg, f, { modo: SV.modo }); nivelJogada = SV.nivel; $('bAjustes').textContent = 'Nível: ' + nome; };
+  const aplica = () => { const nv = duelo ? duelo.nivel : SV.nivel, { nome, ...f } = NIVEIS[nv]; Object.assign(W.cfg, f, { modo: duelo ? 'justa' : SV.modo }); nivelJogada = nv; $('bAjustes').textContent = 'Nível: ' + nome; };
   aplica(); W.encher();
 
   const grupos = E.map((e, s) => {
     const bs = W.bodies.filter(b => b.s === s);
-    return { bs, ms: GEO[s].map(G => [[G.base, MP, 1], [G.pelo, MP, 0], [G.liso, ML, 0]].filter(x => x[0]).map(([g, m, sh]) => {
+    return { ids: bs.map(b => W.bodies.indexOf(b)), ms: GEO[s].map(G => [[G.base, MP, 1], [G.pelo, MP, 0], [G.liso, ML, 0]].filter(x => x[0]).map(([g, m, sh]) => {
       const o = new THREE.InstancedMesh(g, m, bs.length); o.castShadow = !!sh; o.receiveShadow = true; o.frustumCulled = false; S.add(o); return o; })) };
   });
   const NADA = new THREE.Matrix4().makeScale(0, 0, 0);
-  function poseBichos() {
+  function poseBichos(src = W) {
     for (const g of grupos) {
-      g.bs.forEach((b, i) => {
+      g.ids.forEach((id, i) => {
+        const b = src.bodies[id], X = src.X;
         const r = W.mat(b.q);
         g.ms.forEach((ms, p) => {
-          if (b.vivo) { const k = (b.a + p) * 3; m4.set(r[0], r[1], r[2], W.X[k], r[3], r[4], r[5], W.X[k + 1], r[6], r[7], r[8], W.X[k + 2], 0, 0, 0, 1); }
+          if (b.vivo) { const k = (b.a + p) * 3; m4.set(r[0], r[1], r[2], X[k], r[3], r[4], r[5], X[k + 1], r[6], r[7], r[8], X[k + 2], 0, 0, 0, 1); }
           ms.forEach(o => o.setMatrixAt(i, b.vivo ? m4 : NADA));
         });
       });
@@ -189,11 +191,11 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   for (const z of [-.24, .24]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 9.5, 12), CR); o.rotation.z = Math.PI / 2; o.position.set(0, yT + .35, z); viga.add(o); }
   for (const x of [-4.7, 4.7]) { const o = new THREE.Mesh(new THREE.BoxGeometry(.36, .5, .9), PT); o.position.set(x, yT + .35, 0); viga.add(o); }
   const carro = new THREE.Mesh(new THREE.BoxGeometry(1.1, .5, .95), AZ); carro.castShadow = true; S.add(carro);
-  function poseGarra() {
-    const T = W.T, H = W.H, u = W.up();
+  function poseGarra(src = W) {
+    const T = src.T, H = src.H, u = src.up();
     viga.position.z = T.z; carro.position.set(T.x, yT + .35, T.z);
     garra.position.set(...H); garra.quaternion.setFromUnitVectors(v1.set(0, 1, 0), v2.set(...u));
-    dedos.forEach((d, i) => d.rotation.z = W.F[i].a);
+    dedos.forEach((d, i) => d.rotation.z = src.F[i].a);
     const ax = H[0] + u[0] * 1.15, ay = H[1] + u[1] * 1.15, az = H[2] + u[2] * 1.15;
     v2.set(ax - T.x, ay - yT, az - T.z); const l = Math.max(.05, v2.length());
     cabo.position.set(T.x, yT, T.z); cabo.scale.set(1, l, 1); cabo.quaternion.setFromUnitVectors(v1.set(0, -1, 0), v2.normalize());
@@ -218,11 +220,12 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
     const w = cena.clientWidth, h = cena.clientHeight; if (!w || !h) return;
     R3.setPixelRatio(Math.min(devicePixelRatio || 1, qual)); R3.setSize(w, h, false);
     cam.aspect = w / h; const t = Math.tan(cam.fov * Math.PI / 360);
-    dist = Math.max(16.6 / 2 / t, 11.9 / 2 / t / cam.aspect) + 5; cam.updateProjectionMatrix();
+    dist = Math.max((duelo ? 13.6 : 16.6) / 2 / t, 11.9 / 2 / t / cam.aspect) + 5; cam.updateProjectionMatrix();
   }
   let qual = 2;
+  const alvoY = () => duelo ? 5.6 : 6.1;
   function poseCam() {
-    cam.position.set(Math.sin(yaw) * Math.cos(pit) * dist, 6.1 + Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist); cam.lookAt(0, 6.1, 0);
+    cam.position.set(Math.sin(yaw) * Math.cos(pit) * dist, alvoY() + Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist); cam.lookAt(0, alvoY(), 0);
   }
   { let id = null, x0, y0, a0, b0; const c = R3.domElement;
     c.addEventListener('pointerdown', e => { if (show) { fechaShow(); return; } id = e.pointerId; c.setPointerCapture(id); x0 = e.clientX; y0 = e.clientY; a0 = yawA; b0 = pitA; });
@@ -279,15 +282,16 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   function aviso(t, ms = 2600) { clearTimeout(avisoT); $('aviso').textContent = t; $('aviso').classList.remove('off'); if (ms) avisoT = setTimeout(() => $('aviso').classList.add('off'), ms); }
   let ult = '';
   function placar() {
-    const p = W.jogo.fase === 'parada', m = W.jogo.fase === 'mover', t = Math.ceil(p ? NIVEIS[SV.nivel].tempo : W.jogo.resta);
-    const k = [p, m, t, SV.fichas, total()].join(); if (k === ult) return; ult = k;
+    const p = W.jogo.fase === 'parada', m = W.jogo.fase === 'mover', t = Math.ceil(p ? NIVEIS[duelo ? duelo.nivel : SV.nivel].tempo : W.jogo.resta);
+    const k = [p, m, t, SV.fichas, total(), duelo && duelo.pontos, duelo && acabou()].join(); if (k === ult) return; ult = k;
     if (m && t <= 5) som.tique();
-    $('tempo').textContent = t; $('fichas').textContent = SV.fichas; $('qtd').textContent = total(); $('ledT').className = m && t <= 5 ? 'fim' : '';
-    const b = $('ficha'); b.disabled = !p; b.textContent = p ? (SV.fichas ? 'Inserir ficha' : 'Pegar 10 fichas') : m ? 'Mire na pelúcia' : 'Torça…'; b.classList.toggle('pisca', p);
+    $('tempo').textContent = t; $('fichas').textContent = duelo ? '∞' : SV.fichas; if (duelo) $('duP1').textContent = duelo.pontos; $('qtd').textContent = total(); $('ledT').className = m && t <= 5 ? 'fim' : '';
+    const b = $('ficha'); b.disabled = !p || !!(duelo && tempoDuelo() <= 0); b.textContent = p ? duelo ? 'Nova jogada' : (SV.fichas ? 'Inserir ficha' : 'Pegar 10 fichas') : m ? 'Mire bem' : 'Torça…'; b.classList.toggle('pisca', p);
     $('solta').classList.toggle('no', !m);
   }
   function inserir() {
     som.liga(); if (W.jogo.fase !== 'parada') return; fechaShow();
+    if (duelo) { if (duelo.comeca <= Date.now() && tempoDuelo() > 0) { aplica(); if (W.ficha()) som.ficha(); } return; }
     if (!SV.fichas) { SV.fichas = 10; salvar(); som.ficha(); aviso('Mais 10 fichas por conta da casa'); return; }
     aplica(); if (W.ficha()) { SV.fichas--; salvar(); som.ficha(); aviso('Mova o joystick e aperte Descer'); }
   }
@@ -299,7 +303,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   aoMudar = f => { if (f === 'fechar') som.garra(); if (f === 'soltar') som.garra(); if (f === 'abrir' && W.jogo.resta === 0) aviso('Tempo! A garra desceu sozinha'); };
   aoFim = g => {
     if (g.length) {
-      g.forEach(s => { const n = E[s].nome; SV.premios[n] = (SV.premios[n] || 0) + 1; if (ORDEM.indexOf(nivelJogada) > ORDEM.indexOf(SV.recorde[n])) SV.recorde[n] = nivelJogada; }); salvar(); mostra(g[0]); som.ganhou();
+      g.forEach(s => { const n = E[s].nome; SV.premios[n] = (SV.premios[n] || 0) + 1; if (ORDEM.indexOf(nivelJogada) > ORDEM.indexOf(SV.recorde[n])) SV.recorde[n] = nivelJogada; }); salvar(); if (duelo) duelo.pontos += g.length; else mostra(g[0]); som.ganhou(); Garra.aoCapturar(g.map(s => E[s].nome), nivelJogada);
       aviso(g.length > 1 ? 'Dose dupla! ' + g.map(s => E[s].nome).join(' + ') : E[g[0]].raro ? 'Raríssima! Você ganhou a Capivara!' : 'Você ganhou: ' + E[g[0]].nome + '!', 4200);
     } else { som.perdeu(); aviso(['Quase! Tente mirar no centro do corpo', 'Escapou! Olhe de lado antes de descer', 'Não foi dessa vez. Espere a garra parar de balançar'][W.jogo.jogadas % 3], 3400); }
     if (W.vivos() < 24) { W.repor(); }
@@ -327,8 +331,58 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   $('fAj').addEventListener('change', e => { SV[e.target.name] = e.target.value; salvar(); if (W.jogo.fase === 'parada') aplica(); else { $('bAjustes').textContent = 'Nível: ' + NIVEIS[SV.nivel].nome; aviso('Vale a partir da próxima ficha'); } });
   $('fAj').addEventListener('submit', e => e.preventDefault());
   $('mistura').onclick = () => { $('dAjustes').close(); if (W.jogo.fase !== 'parada') { aviso('Espere a jogada terminar'); return; } W.encher(); };
-  const pSom = () => { $('bSom').setAttribute('aria-pressed', SV.som); $('bSom').textContent = SV.som ? 'Com som' : 'Sem som'; };
+  const pSom = () => { $('bSom').setAttribute('aria-pressed', SV.som); $('bSom').textContent = SV.som ? 'Som ligado' : 'Som desligado'; };
   $('bSom').onclick = () => { SV.som = !SV.som; salvar(); som.liga(); pSom(); }; pSom();
+
+  // --- duelo online: online.js cuida da conexão, aqui ficam o placar e a janelinha do rival
+  const tempoDuelo = () => Math.max(0, (duelo.acaba - Math.max(Date.now(), duelo.comeca)) / 1000);
+  const acabou = () => !!duelo && tempoDuelo() <= 0 && W.jogo.fase === 'parada';
+  const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
+  let ri = null, riT = 0, env = [];
+  const camR = new THREE.PerspectiveCamera(26, 1, 1, 120);
+  function novoRival(fs) {
+    ri = { bodies: W.bodies.map(b => ({ s: b.s, a: b.a, n: b.n, rest: b.rest, q: [0, 0, 0, 1], c: [0, 0, 0], vivo: false, alvo: null })), X: new Float64Array(W.X.length), T: { ...W.T }, H: W.H.slice(), F: [0, 1, 2].map(() => ({ a: 0 })), u: [0, 1, 0], up() { return this.u; }, g: null };
+    ri.bodies.forEach((b, i) => { if (Array.isArray(fs[i])) W.posar(b, fs[i].map(Number), ri.X); });
+  }
+  function quadroRival(dt) {
+    const k = Math.min(1, dt * 9), mix = (a, b) => a + (b - a) * k;
+    if (ri.g) { const g = ri.g; ri.T.x = mix(ri.T.x, g[0]); ri.T.z = mix(ri.T.z, g[1]); for (let d = 0; d < 3; d++) { ri.H[d] = mix(ri.H[d], g[2 + d]); ri.u[d] = mix(ri.u[d], g[5 + d]); ri.F[d].a = mix(ri.F[d].a, g[8 + d]); } const l = Math.hypot(...ri.u) || 1; ri.u = ri.u.map(v => v / l); }
+    for (const b of ri.bodies) if (b.alvo) { const s = b.q.reduce((t, v, i) => t + v * b.alvo[3 + i], 0) < 0 ? -1 : 1; W.posar(b, [...b.c.map((v, i) => mix(v, b.alvo[i])), ...b.q.map((v, i) => mix(v, s * b.alvo[3 + i]))], ri.X); }
+    const cv = $('duVista'), w = cv.width, h = cv.height, pr = R3.getPixelRatio(), sombra = R3.shadowMap.needsUpdate;
+    camR.aspect = w / h; camR.updateProjectionMatrix(); const t = Math.tan(13 * Math.PI / 180), d = Math.max(13 / 2 / t, 11.6 / 2 / t / camR.aspect) + 5; camR.position.set(0, 7.5, d); camR.lookAt(0, 5.7, 0);
+    poseBichos(ri); poseGarra(ri); palco.visible = false; R3.shadowMap.needsUpdate = false;
+    R3.setViewport(0, 0, w / pr, h / pr); R3.render(S, camR);
+    cv.getContext('2d').drawImage(R3.domElement, 0, R3.domElement.height - h, w, h, 0, 0, w, h);
+    R3.setViewport(0, 0, cena.clientWidth, cena.clientHeight); R3.shadowMap.needsUpdate = sombra; palco.visible = true;
+    poseBichos(); poseGarra();
+  }
+  let contagem = '';
+  function quadroDuelo(dt) {
+    riT += dt; if (ri && riT > .12) { quadroRival(riT); riT = 0; }
+    const falta = Math.ceil((duelo.comeca - Date.now()) / 1000), t = Math.ceil(tempoDuelo()), txt = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    if ($('duT').textContent !== txt) $('duT').textContent = txt;
+    const c = falta > 0 ? String(falta) : acabou() ? 'Tempo!' : ''; if (c !== contagem) { contagem = c; $('conta').textContent = c; if (falta > 0) som.tique(); else if (!c) { som.ficha(); inserir(); } }
+  }
+  window.Garra = {
+    W, SV, aviso, aoCapturar() {}, acabou, nomeNivel: () => NIVEIS[SV.nivel].nome, pontos: () => duelo ? duelo.pontos : 0,
+    comecaDuelo(fs, nivel, seg) {
+      fechaShow(); W.carregar(fs); novoRival(fs); env = []; contagem = '';
+      duelo = { nivel: NIVEIS[nivel] ? nivel : 'normal', comeca: Date.now() + 3000, acaba: Date.now() + 3000 + seg * 1000, pontos: 0 };
+      aplica(); $('aviso').classList.add('off'); document.body.classList.add('duelo'); tamanho(); poseBichos(); poseGarra();
+    },
+    fimDuelo() { if (!duelo) return; duelo = null; ri = null; aplica(); $('conta').textContent = ''; document.body.classList.remove('duelo'); tamanho(); aviso('De volta ao jogo livre'); },
+    estado(tudo) { // só manda as pelúcias que mexeram
+      const r = v => Math.round(v * 100) / 100, b = [];
+      W.foto().forEach((f, i) => { const a = env[i]; if (!tudo && a !== undefined && (f === 0 ? a === 0 : a && f.every((v, k) => Math.abs(v - a[k]) < .03))) return; env[i] = f; b.push(f ? [i, ...f.map(r)] : [i]); });
+      return { g: [W.T.x, W.T.z, ...W.H, ...W.up(), ...W.F.map(f => f.a)].map(r), b };
+    },
+    rival(g, b) { // dados vindos da rede: valida antes de usar
+      if (!ri) return; if (Array.isArray(g) && g.length === 11) ri.g = g.map(v => num(v, -15, 15));
+      if (Array.isArray(b)) for (const x of b.slice(0, 60)) { const o = Array.isArray(x) && ri.bodies[x[0]]; if (!o) continue; if (x.length === 8) { o.alvo = x.slice(1).map(v => num(v, -40, 60)); if (!o.vivo) W.posar(o, o.alvo, ri.X); } else { o.vivo = false; o.alvo = null; } }
+    },
+    somFim(v) { v ? som.ganhou() : som.perdeu(); }
+  };
+  dispatchEvent(new Event('garra-pronta'));
 
   // --- laço principal
   let ant = 0, ac = 0, lentos = 0, quadros = 0;
@@ -344,6 +398,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
     R3.shadowMap.needsUpdate = mexeu;
     const k = calmoVisual ? 1 : 1 - Math.exp(-dt * 7); yaw += (yawA - yaw) * k; pit += (pitA - pit) * k;
     poseCam(); placar(); poseShow(dt);
+    if (duelo) quadroDuelo(dt);
     R3.render(S, cam);
   }
   function laco(t) {

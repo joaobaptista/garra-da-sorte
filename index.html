@@ -27,7 +27,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #aviso{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:var(--ink);padding:9px 18px;border-radius:99px;font-weight:900;text-align:center;width:max-content;max-width:calc(100% - 32px);transition:opacity .25s;box-shadow:0 3px 0 rgba(42,13,16,.35);pointer-events:none}
 #aviso.off{opacity:0}
 </style>
+<style>
+#barra{display:none;background:var(--red);border-bottom:6px solid var(--yellow);padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 104px;gap:10px;align-items:center;text-align:center}
+.duelo #barra{display:grid}.duelo #menu{display:none}
+#barra span{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#barra b{display:block;font:400 34px/1 "Titan One",Nunito,sans-serif}
+#duT{font:400 24px/1 "Titan One",Nunito,sans-serif;color:var(--yellow);font-variant-numeric:tabular-nums}
+#duSair{display:block;margin:6px auto 0;min-height:44px;padding:0 14px;border-radius:9px;background:var(--deep);font-size:14px}
+#duVista{width:104px;height:112px;border-radius:10px;border:3px solid var(--yellow);display:block;background:var(--wall)}
+#conta{position:absolute;inset:0;display:grid;place-items:center;font:400 96px/1 "Titan One",Nunito,sans-serif;color:#fff;-webkit-text-stroke:10px #7a0d12;paint-order:stroke fill;pointer-events:none}
+</style>
+<div id="barra"><div><span id="duN1"></span><b id="duP1">0</b></div><div><div id="duT">2:00</div><button id="duSair">Sair</button></div><div><span id="duN2"></span><b id="duP2">0</b></div><canvas id="duVista" width="208" height="224" role="img" aria-label="Máquina do adversário ao vivo"></canvas></div>
 <main id="cena">
+  <div id="conta" aria-live="assertive"></div>
   <div id="carrega"><h1>Garra da Sorte</h1><p id="carregaTxt">Enchendo a máquina de pelúcias…</p></div>
   <div id="aviso" role="status" aria-live="polite" class="off"></div>
 </main>
@@ -50,7 +62,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #solta{width:106px;height:106px;justify-self:end;border-radius:50%;background:radial-gradient(circle at 36% 28%,#c9a2ff,#8a4be0 40%,#6a2fc0);border:7px solid var(--yellow);font:400 19px/1 "Titan One",Nunito,sans-serif;box-shadow:0 7px 0 #7d1013;touch-action:none}
 #solta:active,#solta.on{transform:translateY(5px);box-shadow:0 2px 0 #7d1013}
 #solta.no{filter:saturate(.45) brightness(.8)}
-#menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.5fr) minmax(0,1fr);gap:6px;max-width:620px;margin:12px auto 0}
+#menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.5fr);gap:6px;max-width:620px;margin:12px auto 0}
+#menu.on4{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.5fr) minmax(0,1fr)}
 #menu button{min-height:44px;border-radius:10px;background:var(--deep);font-size:clamp(12px,3.5vw,15px);padding:0 2px;white-space:nowrap}
 #menu button[aria-pressed=true]{background:#fff;color:var(--ink)}
 @media (max-width:370px){#ctl{grid-template-columns:86px minmax(0,1fr) 86px;gap:8px}#joy{width:86px;height:86px}#haste{width:48px;height:48px;margin:-24px}#solta{width:84px;height:84px;font-size:16px;border-width:5px}#led b{font-size:25px}}
@@ -70,7 +83,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <button id="bLado" aria-pressed="false">De lado</button>
     <button id="bPremios">Prêmios <span id="qtd">0</span></button>
     <button id="bAjustes">Nível: Normal</button>
-    <button id="bSom" aria-pressed="true">Som</button>
+    <button id="bOnline" hidden>Online</button>
   </nav>
 </section>
 
@@ -95,10 +108,11 @@ legend{font-weight:900;padding:0;margin-bottom:6px}
 .op label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .niv{grid-auto-flow:row}.niv label{place-items:start;padding:9px 14px}.niv b{font-weight:900;font-size:17px}.niv span{font-size:14px;text-align:start}
 form p{margin:6px 0 0;font-size:14px}
+#bSom{min-height:48px;border-radius:12px;background:#f6e3d6}#bSom[aria-pressed=true]{background:var(--purple);color:#fff}
 #mistura{min-height:48px;border-radius:12px;background:var(--red);color:#fff;font-weight:900}
 </style>
 <dialog id="dPremios" aria-labelledby="tP"><header><h2 id="tP">Seus prêmios</h2><button data-fecha>Fechar</button></header><ul id="grade"></ul></dialog>
-<dialog id="dAjustes" aria-labelledby="tA"><header><h2 id="tA">Dificuldade</h2><button data-fecha>Fechar</button></header>
+<dialog id="dAjustes" aria-labelledby="tA"><header><h2 id="tA">Dificuldade e som</h2><button data-fecha>Fechar</button></header>
 <form id="fAj">
   <fieldset><legend>Nível</legend><div class="op niv">
     <label><input type="radio" name="nivel" id="n0" value="facil"><b>Fácil</b><span>A garra aperta firme e quase não balança. 40 segundos.</span></label>
@@ -109,12 +123,52 @@ form p{margin:6px 0 0;font-size:14px}
   <fieldset><legend>Comportamento</legend><div class="op">
     <label><input type="radio" name="modo" id="m0" value="justa">Justa</label><label><input type="radio" name="modo" id="m1" value="fliperama">De fliperama</label></div>
     <p>Justa: aperta igual em toda jogada, só depende da mira. De fliperama: aperta de verdade em cerca de 1 a cada 6 fichas, como muitas máquinas reais programadas para pagar pouco.</p></fieldset>
+  <button type="button" id="bSom" aria-pressed="true">Som ligado</button>
   <button type="button" id="mistura">Repor e misturar pelúcias</button>
 </form></dialog>
+
+<style>
+#dOnline section{padding:16px 20px;border-top:1px solid #f0dccd}
+#dOnline h3,#dFim h2{margin:0 0 8px;font-weight:900;font-size:18px}
+#dOnline p{margin:0 0 10px;font-size:15px}
+#dOnline form{padding:0;gap:8px;grid-template-columns:minmax(0,1fr) auto}
+#dOnline form p,#dOnline form label{grid-column:1/-1;margin:0;font-size:14px}
+[hidden]{display:none!important}
+#dOnline input{font:inherit;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid #cbb3a4;background:#fff;color:var(--ink);width:100%}
+.bt{min-height:48px;padding:0 18px;border-radius:12px;background:var(--purple);color:#fff;font-weight:900}.bt:disabled{opacity:.55}
+.b2{min-height:44px;padding:0 14px;border-radius:12px;background:#f6e3d6;font-size:14px}
+#oRecado{padding:0 20px;font-weight:900;color:var(--deep)}#oRecado:not(:empty){padding:12px 20px 0}
+#oSala{font:400 40px/1.1 "Titan One",Nunito,sans-serif;letter-spacing:.08em;color:var(--purple);-webkit-user-select:text;user-select:text}
+.lin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#oCriar{width:100%;margin-bottom:12px}#oNome{font-size:20px;font-weight:900}
+#oRank{list-style:none;margin:0;padding:0}
+#oRank li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;padding:9px 10px;border-radius:8px}
+#oRank li:nth-child(odd){background:#fbf0e7}#oRank li.eu{background:var(--yellow)}
+#dFim{text-align:center;padding:26px 20px}#dFim h2{font:400 32px/1.1 "Titan One",Nunito,sans-serif}
+#dFimP{font:400 64px/1 "Titan One",Nunito,sans-serif;color:var(--purple);margin:6px 0}#dFim .lin{justify-content:center;margin-top:16px}#dFim p{margin:0}
+</style>
+<dialog id="dOnline" aria-labelledby="tO"><header><h2 id="tO">Online</h2><button data-fecha>Fechar</button></header>
+  <p id="oRecado" role="status" style="margin:0"></p>
+  <section style="border:0"><h3>Duelo ao vivo</h3>
+    <div id="oMontar"><p id="oNivel"></p><button id="oCriar" class="bt">Criar duelo</button>
+      <form id="oJuntar"><input id="oCod" aria-label="Código da sala" placeholder="Código da sala" maxlength="6" autocapitalize="characters" autocomplete="off" required><button class="bt">Entrar</button></form></div>
+    <div id="oEspera" hidden><div id="oSala"></div><p id="oEsperaTxt"></p><div class="lin"><span id="oCompartilha"><button id="oCopiar" class="bt">Copiar link</button></span><button id="oCancelar" class="b2">Cancelar</button></div></div>
+  </section>
+  <section><h3>Seu perfil</h3>
+    <form id="oEntrar"><label for="oEmail">Entre com seu e-mail para salvar suas pelúcias no ranking. Sem senha: mandamos um link.</label><input id="oEmail" type="email" autocomplete="email" placeholder="seu e-mail" required><button id="oEnviar" class="bt">Enviar link</button><p>Só o apelido aparece para os outros. Se você tem menos de 18 anos, peça a um responsável para fazer o cadastro.</p></form>
+    <form id="oCodigo" hidden style="margin-top:8px"><input id="oToken" inputmode="numeric" autocomplete="one-time-code" aria-label="Código do e-mail" placeholder="Código do e-mail" maxlength="10" required><button class="bt">Confirmar</button></form>
+    <form id="oApelido" hidden><label for="oNovo">Escolha seu apelido (não use seu nome completo).</label><input id="oNovo" minlength="3" maxlength="16" autocomplete="off" placeholder="Apelido" required><button class="bt">Salvar</button></form>
+    <div id="oPerfil" hidden><div id="oNome"></div><p id="oTotal"></p><div class="lin"><button id="oSair" class="b2">Sair do perfil</button><button id="oApagar" class="b2">Apagar perfil</button></div></div>
+  </section>
+  <section><h3>Ranking: quem pegou mais pelúcias</h3><ol id="oRank"></ol></section>
+</dialog>
+<dialog id="dFim" aria-labelledby="dFimT"><h2 id="dFimT"></h2><div id="dFimP"></div><p id="dFimTxt"></p><div class="lin"><button id="bRev" class="bt">Revanche</button><button id="bFimSair" class="b2">Voltar ao jogo livre</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="fisica.js"></script>
 <script src="bichos.js"></script>
+<script src="config.js"></script>
 <script src="jogo.js"></script>
+<script src="online.js"></script>
 </body>
 </html>
