@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Garra da Sorte</title>
+<meta name="claude:search" content="Jogo 3D de máquina de pegar pelúcias com garra, no navegador. A pessoa insere uma ficha, move a garra com o joystick contra o relógio, aperta o botão e tenta levar o bicho até a rampa de prêmios. Gabinete amarelo com painel vermelho, vidro, garra cromada e pelúcias fofas empilhadas. Também: claw machine, grua, pega-bichinho, crane game, UFO catcher.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#d8201f;--deep:#a81216;--yellow:#ffcf1a;--ink:#2a0d10;--purple:#7a3fd0;--wall:#0f8c8c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:#fff;font:700 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#cena{position:relative;flex:1;overflow:hidden}
+#cena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#carrega{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--wall);z-index:3}
+#carrega h1{font:400 44px/1.05 "Titan One",Nunito,sans-serif;color:var(--yellow);margin:0 0 8px}
+#carrega p{margin:0}
+#aviso{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:var(--ink);padding:9px 18px;border-radius:99px;font-weight:900;text-align:center;width:max-content;max-width:calc(100% - 32px);transition:opacity .25s;box-shadow:0 3px 0 rgba(42,13,16,.35);pointer-events:none}
+#aviso.off{opacity:0}
+</style>
+<main id="cena">
+  <div id="carrega"><h1>Garra da Sorte</h1><p id="carregaTxt">Enchendo a máquina de pelúcias…</p></div>
+  <div id="aviso" role="status" aria-live="polite" class="off"></div>
+</main>
+
+<style>
+#painel{background:linear-gradient(#e62b28,#c51a1c);border-top:8px solid var(--yellow);padding:12px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-shadow:inset 0 5px 0 var(--deep)}
+#ctl{display:grid;grid-template-columns:108px minmax(0,1fr) 108px;gap:12px;align-items:center;max-width:620px;margin:auto}
+#joy{width:108px;height:108px;border-radius:50%;background:radial-gradient(circle,#1b1418 0 24%,#3a3036 25% 44%,#211a1e 45% 60%,var(--yellow) 61% 66%,var(--deep) 67%);position:relative;touch-action:none;cursor:grab}
+#haste{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,#6a5f66 16%,#2a2227 48%,#0e0a0c);box-shadow:0 9px 0 rgba(0,0,0,.35);transition:transform .07s}
+#meio{display:grid;gap:8px;justify-items:center}
+#led{background:#1c0709;border-radius:10px;border:3px solid var(--deep);width:100%;max-width:210px;display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:4px 0 6px}
+#led span{font-size:13px;color:#ffb9a8;display:block}
+#led b{font:400 30px/1 "Titan One",Nunito,sans-serif;color:#ff5a36;font-variant-numeric:tabular-nums;display:block}
+#led .fim b{color:#fff}
+#ficha{width:100%;max-width:210px;height:46px;padding:0 4px;white-space:nowrap;font-size:clamp(13px,3.9vw,16px);border-radius:12px;background:var(--yellow);color:var(--ink);font-weight:900;box-shadow:0 4px 0 #b98700}
+#ficha:active{transform:translateY(3px);box-shadow:0 1px 0 #b98700}
+#ficha:disabled{background:#8d1518;color:#ffc9bd;box-shadow:none;cursor:default}
+#ficha.pisca{animation:p .9s infinite}
+@keyframes p{50%{background:#fff}}
+#solta{width:106px;height:106px;justify-self:end;border-radius:50%;background:radial-gradient(circle at 36% 28%,#c9a2ff,#8a4be0 40%,#6a2fc0);border:7px solid var(--yellow);font:400 19px/1 "Titan One",Nunito,sans-serif;box-shadow:0 7px 0 #7d1013;touch-action:none}
+#solta:active,#solta.on{transform:translateY(5px);box-shadow:0 2px 0 #7d1013}
+#solta.no{filter:saturate(.45) brightness(.8)}
+#menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:620px;margin:12px auto 0}
+#menu button{min-height:44px;border-radius:10px;background:var(--deep);font-size:14px;padding:0 4px;white-space:nowrap}
+#menu button[aria-pressed=true]{background:#fff;color:var(--ink)}
+@media (max-height:560px){#menu{margin-top:6px}#painel{padding-top:8px}}
+@media (min-width:900px){#ctl,#menu{max-width:720px}#ctl{grid-template-columns:150px minmax(0,1fr) 150px}}
+</style>
+<section id="painel" aria-label="Painel de controle">
+  <div id="ctl">
+    <div id="joy" role="application" aria-label="Joystick. No teclado, use as setas" tabindex="0"><div id="haste"></div></div>
+    <div id="meio">
+      <div id="led"><div id="ledT"><span>Tempo</span><b id="tempo">20</b></div><div><span>Fichas</span><b id="fichas">10</b></div></div>
+      <button id="ficha">Inserir ficha</button>
+    </div>
+    <button id="solta" class="no">Descer</button>
+  </div>
+  <nav id="menu">
+    <button id="bLado" aria-pressed="false">De lado</button>
+    <button id="bPremios">Prêmios <span id="qtd">0</span></button>
+    <button id="bAjustes">Ajustes</button>
+    <button id="bSom" aria-pressed="true">Som</button>
+  </nav>
+</section>
+
+<style>
+dialog{border:0;padding:0;border-radius:20px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);background:#fff;color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(42,13,16,.66)}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--yellow);padding:12px 12px 12px 20px;position:sticky;top:0;z-index:1}
+dialog h2{font:400 26px/1.1 "Titan One",Nunito,sans-serif;margin:0}
+dialog header button{min-height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:#fff}
+#grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:16px;margin:0;list-style:none;text-align:center;font-size:14px}
+#grade img{width:100%;aspect-ratio:1;display:block}
+#grade .nao img{filter:brightness(0);opacity:.16}
+#grade b{display:block;color:var(--purple);font-weight:900}
+#grade .nao b{color:#6d5558}
+form{padding:16px 20px 20px;display:grid;gap:18px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:900;padding:0;margin-bottom:6px}
+.op{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.op label{position:relative;display:grid;place-items:center;min-height:46px;border-radius:10px;background:#f6e3d6;text-align:center;cursor:pointer;padding:4px}
+.op input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.op label:has(:checked){background:var(--purple);color:#fff}
+.op label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+form p{margin:6px 0 0;font-size:14px}
+#mistura{min-height:48px;border-radius:12px;background:var(--red);color:#fff;font-weight:900}
+</style>
+<dialog id="dPremios" aria-labelledby="tP"><header><h2 id="tP">Seus prêmios</h2><button data-fecha>Fechar</button></header><ul id="grade"></ul></dialog>
+<dialog id="dAjustes" aria-labelledby="tA"><header><h2 id="tA">Ajustes da máquina</h2><button data-fecha>Fechar</button></header>
+<form id="fAj">
+  <fieldset><legend>Força da garra</legend><div class="op">
+    <label><input type="radio" name="forca" id="f0" value="30">Fraca</label><label><input type="radio" name="forca" id="f1" value="52">Normal</label><label><input type="radio" name="forca" id="f2" value="90">Forte</label></div></fieldset>
+  <fieldset><legend>Comportamento</legend><div class="op">
+    <label><input type="radio" name="modo" id="m0" value="justa">Justa</label><label><input type="radio" name="modo" id="m1" value="fliperama">De fliperama</label></div>
+    <p>Justa: aperta igual em toda jogada, só depende da mira. De fliperama: aperta de verdade em cerca de 1 a cada 6 fichas, como muitas máquinas reais programadas para pagar pouco.</p></fieldset>
+  <fieldset><legend>Tempo por ficha</legend><div class="op">
+    <label><input type="radio" name="tempo" id="t0" value="12">12 s</label><label><input type="radio" name="tempo" id="t1" value="20">20 s</label><label><input type="radio" name="tempo" id="t2" value="40">40 s</label></div></fieldset>
+  <button type="button" id="mistura">Repor e misturar pelúcias</button>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="fisica.js"></script>
+<script src="bichos.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
