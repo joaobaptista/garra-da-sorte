@@ -5,7 +5,16 @@
   const calmoVisual = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // --- o que fica guardado neste navegador
-  const SV = Object.assign({ fichas: 10, premios: {}, forca: 52, modo: 'justa', tempo: 20, som: true }, (() => { try { return JSON.parse(localStorage.garra || '{}'); } catch { return {}; } })());
+  const SV = Object.assign({ fichas: 10, premios: {}, nivel: 'normal', recorde: {}, modo: 'justa', som: true }, (() => { try { return JSON.parse(localStorage.garra || '{}'); } catch { return {}; } })());
+  // cada nível muda a física: força do aperto, firmeza na subida, atrito, balanço, velocidade e tempo
+  const NIVEIS = {
+    facil: { nome: 'Fácil', torque: 180, segura: 1, atrito: 1.3, freio: 4, vel: 3, tempo: 40 },
+    normal: { nome: 'Normal', torque: 60, segura: .8, atrito: .55, freio: 2, vel: 3.3, tempo: 20 },
+    dificil: { nome: 'Difícil', torque: 32, segura: .75, atrito: .4, freio: 1.2, vel: 3.8, tempo: 15 },
+    mestre: { nome: 'Mestre', torque: 26, segura: .7, atrito: .33, freio: .7, vel: 4.4, tempo: 10 }
+  }, ORDEM = Object.keys(NIVEIS);
+  if (!NIVEIS[SV.nivel]) SV.nivel = 'normal';
+  let nivelJogada = SV.nivel;
   const salvar = () => { try { localStorage.garra = JSON.stringify(SV); } catch {} };
 
   if (!window.THREE) { $('carregaTxt').textContent = 'Não consegui carregar o 3D. Confira a conexão e recarregue.'; return; }
@@ -136,7 +145,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   // --- mundo
   let aoFim = () => {}, aoMudar = () => {};
   const W = Fisica.criar(E, Bichos.lista, { evento: (t, v) => { if (t === 'fase') aoMudar(v); if (t === 'fim') aoFim(v); if (t === 'premio') som.baque(); } });
-  const aplica = () => { W.cfg.torque = +SV.forca; W.cfg.modo = SV.modo; W.cfg.tempo = +SV.tempo; };
+  const aplica = () => { const { nome, ...f } = NIVEIS[SV.nivel]; Object.assign(W.cfg, f, { modo: SV.modo }); nivelJogada = SV.nivel; $('bAjustes').textContent = 'Nível: ' + nome; };
   aplica(); W.encher();
 
   const grupos = E.map((e, s) => {
@@ -262,7 +271,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   const total = () => Object.values(SV.premios).reduce((a, b) => a + b, 0);
   function grade() {
     retratos();
-    $('grade').innerHTML = E.map((e, i) => { const q = SV.premios[e.nome] || 0; return `<li class="${q ? '' : 'nao'}"><img src="${fotos[i]}" alt="">${q ? e.nome : e.raro ? 'Rara: só uma' : 'Falta ganhar'}<b>${q ? '×' + q : ''}</b></li>`; }).join('');
+    $('grade').innerHTML = E.map((e, i) => { const q = SV.premios[e.nome] || 0; return `<li class="${q ? '' : 'nao'}"><img src="${fotos[i]}" alt="">${q ? e.nome : e.raro ? 'Rara: só uma' : 'Falta ganhar'}<b>${q ? '×' + q : ''}</b>${q && NIVEIS[SV.recorde[e.nome]] ? `<span>${NIVEIS[SV.recorde[e.nome]].nome}</span>` : ''}</li>`; }).join('');
   }
 
   // --- painel
@@ -270,7 +279,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   function aviso(t, ms = 2600) { clearTimeout(avisoT); $('aviso').textContent = t; $('aviso').classList.remove('off'); if (ms) avisoT = setTimeout(() => $('aviso').classList.add('off'), ms); }
   let ult = '';
   function placar() {
-    const p = W.jogo.fase === 'parada', m = W.jogo.fase === 'mover', t = Math.ceil(p ? SV.tempo : W.jogo.resta);
+    const p = W.jogo.fase === 'parada', m = W.jogo.fase === 'mover', t = Math.ceil(p ? NIVEIS[SV.nivel].tempo : W.jogo.resta);
     const k = [p, m, t, SV.fichas, total()].join(); if (k === ult) return; ult = k;
     if (m && t <= 5) som.tique();
     $('tempo').textContent = t; $('fichas').textContent = SV.fichas; $('qtd').textContent = total(); $('ledT').className = m && t <= 5 ? 'fim' : '';
@@ -280,7 +289,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   function inserir() {
     som.liga(); if (W.jogo.fase !== 'parada') return; fechaShow();
     if (!SV.fichas) { SV.fichas = 10; salvar(); som.ficha(); aviso('Mais 10 fichas por conta da casa'); return; }
-    if (W.ficha()) { SV.fichas--; salvar(); som.ficha(); aviso('Mova o joystick e aperte Descer'); }
+    aplica(); if (W.ficha()) { SV.fichas--; salvar(); som.ficha(); aviso('Mova o joystick e aperte Descer'); }
   }
   function descer() { som.liga(); if (W.botao()) som.botao(); else if (W.jogo.fase === 'parada') aviso(SV.fichas ? 'Insira uma ficha para jogar' : 'Pegue mais fichas para jogar'); }
   $('ficha').onclick = inserir;
@@ -290,7 +299,7 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   aoMudar = f => { if (f === 'fechar') som.garra(); if (f === 'soltar') som.garra(); if (f === 'abrir' && W.jogo.resta === 0) aviso('Tempo! A garra desceu sozinha'); };
   aoFim = g => {
     if (g.length) {
-      g.forEach(s => SV.premios[E[s].nome] = (SV.premios[E[s].nome] || 0) + 1); salvar(); mostra(g[0]); som.ganhou();
+      g.forEach(s => { const n = E[s].nome; SV.premios[n] = (SV.premios[n] || 0) + 1; if (ORDEM.indexOf(nivelJogada) > ORDEM.indexOf(SV.recorde[n])) SV.recorde[n] = nivelJogada; }); salvar(); mostra(g[0]); som.ganhou();
       aviso(g.length > 1 ? 'Dose dupla! ' + g.map(s => E[s].nome).join(' + ') : E[g[0]].raro ? 'Raríssima! Você ganhou a Capivara!' : 'Você ganhou: ' + E[g[0]].nome + '!', 4200);
     } else { som.perdeu(); aviso(['Quase! Tente mirar no centro do corpo', 'Escapou! Olhe de lado antes de descer', 'Não foi dessa vez. Espere a garra parar de balançar'][W.jogo.jogadas % 3], 3400); }
     if (W.vivos() < 24) { W.repor(); }
@@ -313,9 +322,9 @@ diffuseColor.rgb*=mix(.68,1.12,vSh)*(.92+.16*rr.y);`)
   addEventListener('blur', () => { for (const k in tc) tc[k] = 0; });
 
   $('bPremios').onclick = () => { grade(); $('dPremios').showModal(); };
-  $('bAjustes').onclick = () => { for (const k of ['forca', 'modo', 'tempo']) for (const r of $('fAj').elements[k]) r.checked = r.value === String(SV[k]); $('dAjustes').showModal(); };
+  $('bAjustes').onclick = () => { for (const k of ['nivel', 'modo']) for (const r of $('fAj').elements[k]) r.checked = r.value === String(SV[k]); $('dAjustes').showModal(); };
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-fecha]')) d.close(); }));
-  $('fAj').addEventListener('change', e => { SV[e.target.name] = e.target.value; salvar(); aplica(); });
+  $('fAj').addEventListener('change', e => { SV[e.target.name] = e.target.value; salvar(); if (W.jogo.fase === 'parada') aplica(); else { $('bAjustes').textContent = 'Nível: ' + NIVEIS[SV.nivel].nome; aviso('Vale a partir da próxima ficha'); } });
   $('fAj').addEventListener('submit', e => e.preventDefault());
   $('mistura').onclick = () => { $('dAjustes').close(); if (W.jogo.fase !== 'parada') { aviso('Espere a jogada terminar'); return; } W.encher(); };
   const pSom = () => { $('bSom').setAttribute('aria-pressed', SV.som); $('bSom').textContent = SV.som ? 'Com som' : 'Sem som'; };

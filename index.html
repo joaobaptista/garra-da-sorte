@@ -50,9 +50,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #solta{width:106px;height:106px;justify-self:end;border-radius:50%;background:radial-gradient(circle at 36% 28%,#c9a2ff,#8a4be0 40%,#6a2fc0);border:7px solid var(--yellow);font:400 19px/1 "Titan One",Nunito,sans-serif;box-shadow:0 7px 0 #7d1013;touch-action:none}
 #solta:active,#solta.on{transform:translateY(5px);box-shadow:0 2px 0 #7d1013}
 #solta.no{filter:saturate(.45) brightness(.8)}
-#menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:620px;margin:12px auto 0}
-#menu button{min-height:44px;border-radius:10px;background:var(--deep);font-size:14px;padding:0 4px;white-space:nowrap}
+#menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.5fr) minmax(0,1fr);gap:6px;max-width:620px;margin:12px auto 0}
+#menu button{min-height:44px;border-radius:10px;background:var(--deep);font-size:clamp(12px,3.5vw,15px);padding:0 2px;white-space:nowrap}
 #menu button[aria-pressed=true]{background:#fff;color:var(--ink)}
+@media (max-width:370px){#ctl{grid-template-columns:86px minmax(0,1fr) 86px;gap:8px}#joy{width:86px;height:86px}#haste{width:48px;height:48px;margin:-24px}#solta{width:84px;height:84px;font-size:16px;border-width:5px}#led b{font-size:25px}}
 @media (max-height:560px){#menu{margin-top:6px}#painel{padding-top:8px}}
 @media (min-width:900px){#ctl,#menu{max-width:720px}#ctl{grid-template-columns:150px minmax(0,1fr) 150px}}
 </style>
@@ -68,7 +69,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <nav id="menu">
     <button id="bLado" aria-pressed="false">De lado</button>
     <button id="bPremios">Prêmios <span id="qtd">0</span></button>
-    <button id="bAjustes">Ajustes</button>
+    <button id="bAjustes">Nível: Normal</button>
     <button id="bSom" aria-pressed="true">Som</button>
   </nav>
 </section>
@@ -92,19 +93,22 @@ legend{font-weight:900;padding:0;margin-bottom:6px}
 .op input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .op label:has(:checked){background:var(--purple);color:#fff}
 .op label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.niv{grid-auto-flow:row}.niv label{place-items:start;padding:9px 14px}.niv b{font-weight:900;font-size:17px}.niv span{font-size:14px;text-align:start}
 form p{margin:6px 0 0;font-size:14px}
 #mistura{min-height:48px;border-radius:12px;background:var(--red);color:#fff;font-weight:900}
 </style>
 <dialog id="dPremios" aria-labelledby="tP"><header><h2 id="tP">Seus prêmios</h2><button data-fecha>Fechar</button></header><ul id="grade"></ul></dialog>
-<dialog id="dAjustes" aria-labelledby="tA"><header><h2 id="tA">Ajustes da máquina</h2><button data-fecha>Fechar</button></header>
+<dialog id="dAjustes" aria-labelledby="tA"><header><h2 id="tA">Dificuldade</h2><button data-fecha>Fechar</button></header>
 <form id="fAj">
-  <fieldset><legend>Força da garra</legend><div class="op">
-    <label><input type="radio" name="forca" id="f0" value="30">Fraca</label><label><input type="radio" name="forca" id="f1" value="52">Normal</label><label><input type="radio" name="forca" id="f2" value="90">Forte</label></div></fieldset>
+  <fieldset><legend>Nível</legend><div class="op niv">
+    <label><input type="radio" name="nivel" id="n0" value="facil"><b>Fácil</b><span>A garra aperta firme e quase não balança. 40 segundos.</span></label>
+    <label><input type="radio" name="nivel" id="n1" value="normal"><b>Normal</b><span>Aperto médio: precisa mirar no corpo. 20 segundos.</span></label>
+    <label><input type="radio" name="nivel" id="n2" value="dificil"><b>Difícil</b><span>Aperta pouco e afrouxa na subida. 15 segundos.</span></label>
+    <label><input type="radio" name="nivel" id="n3" value="mestre"><b>Mestre</b><span>Garra escorregadia, rápida e balançando muito. 10 segundos.</span></label>
+  </div></fieldset>
   <fieldset><legend>Comportamento</legend><div class="op">
     <label><input type="radio" name="modo" id="m0" value="justa">Justa</label><label><input type="radio" name="modo" id="m1" value="fliperama">De fliperama</label></div>
     <p>Justa: aperta igual em toda jogada, só depende da mira. De fliperama: aperta de verdade em cerca de 1 a cada 6 fichas, como muitas máquinas reais programadas para pagar pouco.</p></fieldset>
-  <fieldset><legend>Tempo por ficha</legend><div class="op">
-    <label><input type="radio" name="tempo" id="t0" value="12">12 s</label><label><input type="radio" name="tempo" id="t1" value="20">20 s</label><label><input type="radio" name="tempo" id="t2" value="40">40 s</label></div></fieldset>
   <button type="button" id="mistura">Repor e misturar pelúcias</button>
 </form></dialog>
 

@@ -17,7 +17,7 @@
 
   function criar(especies, lista, opts) {
     const rnd = opts.rnd || Math.random, emit = opts.evento || (() => {});
-    const cfg = { torque: 42, segura: .8, tempo: 20, modo: 'justa', premio: 6 };
+    const cfg = { torque: 52, segura: .8, atrito: .5, freio: 2, vel: 3.3, tempo: 20, modo: 'justa', premio: 6 };
     const bodies = [], own = [];
     let n = 0;
     for (const s of lista) {
@@ -155,7 +155,7 @@
       T.L += Math.max(-vl, Math.min(vl, dl));
       for (let d = 0; d < 3; d++) { Ho[d] = H[d]; }
       Hv[1] -= G * h;
-      for (let d = 0; d < 3; d++) { Hv[d] *= 1 - 2 * h; H[d] += Hv[d] * h; }
+      for (let d = 0; d < 3; d++) { Hv[d] *= 1 - cfg.freio * h; H[d] += Hv[d] * h; }
       const tx = T.x - Ho[0], ty = BOX.top - Ho[1], tz = T.z - Ho[2], tl = Math.hypot(tx, ty, tz);
       const e = Math.min(1, h * 14);
       U = [U[0] + (tx / tl - U[0]) * e, U[1] + (ty / tl - U[1]) * e, U[2] + (tz / tl - U[2]) * e];
@@ -252,7 +252,7 @@
         H[0] -= nx * lam * HUBW; H[1] -= ny * lam * HUBW; H[2] -= nz * lam * HUBW;
         F[f].a -= g * lam / FI;
         const mx = cx - (Qo[a] + (Qo[b] - Qo[a]) * t), my = cy - (Qo[a + 1] + (Qo[b + 1] - Qo[a + 1]) * t), mz = cz - (Qo[a + 2] + (Qo[b + 2] - Qo[a + 2]) * t);
-        atrito(i, nx, ny, nz, .5 * lam * W[i], mx, my, mz, 1);
+        atrito(i, nx, ny, nz, cfg.atrito * lam * W[i], mx, my, mz, 1);
       }
     }
 
@@ -308,7 +308,7 @@
       const fecha = -cfg.torque * J0.forca, f = J0.fase;
       if (f === 'parada') { dirigir(0, 0, dt); torque = -8; }
       else if (f === 'mover') {
-        dirigir(ix * 3.3, iz * 3.3, dt); torque = -8;
+        dirigir(ix * cfg.vel, iz * cfg.vel, dt); torque = -8;
         J0.resta = Math.max(0, J0.resta - dt);
         if (J0.resta === 0) fase('abrir');
       } else if (f === 'abrir') { dirigir(0, 0, dt); torque = 60; if (J0.t > .65) fase('descer'); }

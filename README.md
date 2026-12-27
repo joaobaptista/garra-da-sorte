@@ -13,6 +13,17 @@ Máquina de pegar pelúcias em 3D, no navegador, com física inspirada na máqui
 | Descer | Botão roxo | Espaço |
 | Olhar em volta | Arrastar o vidro ou "De lado" | Arrastar com o mouse |
 
+## Níveis
+
+| Nível | Garra | Tempo |
+| --- | --- | --- |
+| Fácil | Aperto firme, quase sem balanço | 40 s |
+| Normal | Aperto médio | 20 s |
+| Difícil | Aperto fraco, afrouxa na subida | 15 s |
+| Mestre | Escorregadia, rápida, balança muito | 10 s |
+
+Os valores ficam em `NIVEIS`, em `jogo.js`.
+
 ## Arquivos
 
 - `index.html`: página, painel e janelas
