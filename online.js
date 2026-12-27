@@ -7,7 +7,7 @@
 
   const lib = () => new Promise((ok, ruim) => {
     if (window.supabase) return ok();
-    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'; s.onload = ok; s.onerror = ruim; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'; s.onload = ok; s.onerror = ruim; document.head.append(s);
   });
   const pronto = new Promise(r => window.Garra ? r() : addEventListener('garra-pronta', r, { once: true }));
 
